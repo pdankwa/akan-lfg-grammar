@@ -9,7 +9,7 @@ set home [file join [pwd] $home]
 return [file normalize [file join $home $path]]
 }
 #specify grammar
-set defaultParser [relpath akan1.lfg]
+set defaultParser [relpath akan.lfg]
 
 #load parser
 create-parser $defaultParser

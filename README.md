@@ -1,21 +1,117 @@
-The grammar demonstrates a small Lexical-Functional Grammar (LFG) fragment for Akan, a Kwa language spoken in Ghana. The aim is to model three phenomena in Akan: clitics, tense/aspect/mood (TAM) marking, and serial verb constructions. 
-Developing the grammar I realised some of these phenomena are less straightforward than they initially appeared and as someone who does not speak the language as fluently, this was a big learning curve, not only of LFG but of Akan grammar.  For example, that the subject-agreement prefix is better analysed as a cliticized form of an existing free pronoun rather than as generic agreement. Also how interaction between different parts of the grammar also became important, like the ATR value of a verb stem determining which past-tense suffix is grammatical, meaning that the analysis of vowel harmony has consequences for the tense system built on top of it. Some features were introduced but not implemented only because I hope to expand upon the grammar later.
+# Akan LFG Grammar
 
-1. Cliticization
-Akan has free-standing subject pronouns, but when a pronoun occurs immediately before the verb, it obligatorily cliticizes to the verb and appears as a bound prefix rather than remaining a separate word. This cliticization is specific to the subject position. A full lexical subject NP and the cliticized pronoun are therefore in complementary distribution rather than being freely interchangeable. A full NP subject and the clitic cannot both occupy the subject position at the same time.
-The grammar uses the simpler of two possible designs by making the subject NP directly optional in the S rule rather than introducing a separate subject category. When the NP is present, it supplies the SUBJ PRED information, together with features such as PERS and NUM. When it is absent, the S rule itself contributes nothing to SUBJ. The missing information instead comes from the Pref clitic on the verb. Each Pref lexical entry specifies SUBJ PRED = 'pro' together with the relevant PERS, NUM, and ANIM features. Since the verb's f-structure is passed directly up to S through the equation (VP: ^=!), these features reach SUBJ whether or not the subject NP is present.
-Therefore, in an ordinary declarative clause, the absence of a full subject NP does not leave SUBJ incomplete: the subject clitic supplies the relevant information. The IMPERATIVE template provides the other source of subject information, setting SUBJ PRED = 'pro', PERS = 2, and ANIM = + directly, without requiring a Pref clitic.
+A small **Lexical-Functional Grammar (LFG)** fragment for Akan (Twi), a Kwa language of Ghana, written for the [XLE](https://ling.sprachwiss.uni-konstanz.de/pages/xle/) grammar development platform.
 
-2. Tense, Aspect, and Mood marking
-TAM marking is divided between a prefix position and a past-tense suffix. The prefixes include bɛ-/be- for future, re- for progressive, and a- for perfect, while past tense is marked with either -ee or -ɛɛ depending on vowel harmony. A complication arises in serial verb constructions, where the entire chain is treated as a single clause. This means that the verbs cannot each introduce an independent tense or aspect. Instead, the chain receives one overall TAM specification, and morphology on a non-initial verb is interpreted in relation to the TAM established by the first verb.
-TENSE, ASPECT, and MOOD are represented using parameterised templates. For example, ASPECT(A) = (^ ASPECT) = A. Ordinary prefixes such as bɛ- can therefore invoke @FUTURE and @INDICATIVE. The more complicated cases are the perfect prefix a- and the past-tense suffixes, whose behaviour depends on whether the verb occurs inside a serial construction.
-To capture this distinction, the VP rule marks a verb embedded in a serial chain with (^ CONTEXT) = serial. The relevant TAM entries then check this feature using constraining equations (=c). Outside a serial construction, a- contributes its normal perfect-tense information. Inside a serial construction, however, it does not introduce a new TAM value. Instead, it checks that the TAM value already established for the chain is compatible with the interpretation of the non-initial verb. This prevents the morphology on the second verb from creating a separate tense or aspect specification.
-The past-tense suffixes work in a similar way. Outside a serial context, -ee and -ɛɛ contribute TENSE = past. Inside a serial context, they do not independently establish the tense of the second verb; they instead record the presence of the past marker while the tense of the chain comes from the appropriate source. The difference between -ee and -ɛɛ is treated as purely phonological, so they are represented as separate lexical entries with identical f-structure content. The choice between them is determined by vowel harmony rather than by a difference in syntactic or semantic features.
+It models three phenomena:
 
-3. Serial verb constructions
-A serial verb construction combines two or more verbs in a single clause without a coordinating connective. A simplified example would be “X take Y go Z,” roughly meaning that X takes Y to Z. The verbs behave as parts of one clause rather than as two independently coordinated clauses. They share a subject, will often share an object, and take only one overall TAM specification.
-Because of this, coordinating two independent VPs would not capture the relevant structure. Such an analysis would allow each VP to introduce its own subject, object, and TAM features. Instead, the VP rule allows one VP to contain another VP, with equations that explicitly link the two structures.
-The equations (! SUBJ) = (^ SUBJ) and (! OBJ) = (^ OBJ) force the embedded verb's subject and object to be identical to those of the outer verb. The disjunction { (! ASPECT) (! ASPECT) = (^ ASPECT) | (! TENSE) (! TENSE) = (^ TENSE) } requires the verbs to share tense or aspect rather than each asserting an independent value. Each branch also requires the embedded verb to actually carry that feature locally before it can be shared upward. Without this check, a branch with nothing to share was still vacuously satisfiable, which produced spurious extra parses for sentences where only one of ASPECT or TENSE was ever set
-The equation (! CONTEXT) = serial connects this recursive VP structure to the lexical TAM entries described above. Once the embedded verb is marked as belonging to a serial context, its TAM morphology can check the already established TAM value instead of asserting a new one. The set-membership condition ! $ (^ ADJUNCT) also prevents the embedded VP from being analysed as an ordinary post-verbal adjunct.
-Finally, the trailing NP rule, (NP: (! OBJ) = !), allows the second verb to introduce its own object when the two verbs do not share one. This covers chains such as “take knife kill chicken,” where each verb has a different object but both verbs still share the same subject. The resulting analysis therefore captures both shared-argument serial constructions and cases in which the verbs have separate objects, while maintaining the analysis of the sequence as a single clause.
+1. **Subject clitics** and pro-drop
+2. **Tense, aspect and mood (TAM)** marking
+3. **Serial verb constructions**
 
+I am a native speaker of Akan, but I acquired it at home rather than through formal study. Writing the grammar was a way to turn my intuitive knowledge of the language into explicit linguistic analysis, and it was a learning curve in both LFG and Akan grammar.
+
+It also showed me that these phenomena interact. For example, the ATR value of a verb stem decides which past-tense suffix is grammatical, so the analysis of vowel harmony has consequences for the tense system built on top of it. It also led me to analyse the subject prefix as a cliticised pronoun rather than as generic agreement.
+
+## Files
+
+| File | Contents |
+|---|---|
+| `akan.lfg` | The grammar: configuration, phrase-structure rules, templates and lexicon |
+| `testsuite.lfg` | 15 grammatical and 5 ungrammatical test sentences |
+| `xlerc` | XLE start-up script: loads the grammar and parses the test suite |
+
+## Running it
+
+With [XLE](https://ling.sprachwiss.uni-konstanz.de/pages/xle/) installed, run this from the repository folder:
+
+```bash
+xle
+```
+
+XLE reads `xlerc`, loads `akan.lfg` and parses every sentence in `testsuite.lfg`. To parse a single sentence:
+
+```
+parse {me- kɔ}
+```
+
+Morphemes are written as separate tokens with hyphens, e.g. `ɔ- re- kan sika no`.
+
+## 1. Subject clitics
+
+**In Akan.** A subject pronoun directly before the verb cliticises to it and appears as a bound prefix. A full subject NP and the clitic are in complementary distribution: they cannot both fill the subject position.
+
+| | Example | |
+|---|---|---|
+| ✓ | `me- kɔ` | I go (clitic, no subject NP) |
+| ✓ | `Kofi kɔ dan no akyi` | Kofi goes behind the house (NP, no clitic) |
+| ✗ | `dua ɛ- hiri` | NP *and* clitic |
+
+**In the grammar.**
+- The subject NP is **optional** in the `S` rule. This is simpler than adding a separate subject category.
+- When the NP is present, it supplies `SUBJ PRED`, `PERS` and `NUM`.
+- When it is absent, the **`Pref` clitic** supplies them: each `Pref` entry sets `SUBJ PRED = 'pro'` with `PERS`, `NUM` and `ANIM`.
+- The verb's f-structure is passed up through `VP: ^=!`, so these features reach `SUBJ` either way.
+- **Imperatives** (`gyae!`, `sɔre!`) get their subject from the `IMPERATIVE` template instead: `SUBJ PRED = 'pro'`, `PERS = 2`, `ANIM = +`.
+
+## 2. Tense, aspect and mood
+
+**In Akan.** TAM is marked by a prefix and a past-tense suffix:
+
+| Marker | Meaning | Example |
+|---|---|---|
+| `bɛ-` / `be-` | future | `ɔ- bɛ- hiri` |
+| `re-` | progressive | `ɔ- re- kan sika no` |
+| `a-` | perfect | |
+| `-ee` / `-ɛɛ` | past (choice set by vowel harmony) | `yɛ- kɔ -ɛɛ` |
+
+In a serial verb construction the whole chain is one clause, so it has **one** TAM value. Morphology on a later verb is read relative to the TAM set by the first verb.
+
+**In the grammar.**
+- TAM features use **parameterised templates**, e.g. `ASPECT(A) = (^ ASPECT) = A`. A prefix like `bɛ-` simply calls `@FUTURE` and `@INDICATIVE`.
+- The `VP` rule marks a verb inside a serial chain with `(^ CONTEXT) = serial`.
+- The perfect `a-` and the past suffixes check this with constraining equations (`=c`):
+  - **outside** a serial chain, they contribute their normal TAM value;
+  - **inside** one, they add no new value and only check that the chain's existing TAM is compatible.
+- `-ee` and `-ɛɛ` are separate lexical entries with **identical f-structures**. The difference between them is phonological (vowel harmony), not syntactic.
+
+## 3. Serial verb constructions
+
+**In Akan.** Two or more verbs form a single clause with no connective, roughly "X take Y go Z" = "X takes Y to Z". The verbs share a subject, often share an object, and have one TAM value.
+
+| | Example |
+|---|---|
+| ✓ | `wo kum akokɔ no noa -ɛɛ` (shared object) |
+
+**In the grammar.** Coordinating two VPs would let each one bring its own subject, object and TAM. Instead, a `VP` can contain an embedded `VP`, with equations that link the two:
+
+| Equation | Effect |
+|---|---|
+| `(! SUBJ) = (^ SUBJ)`, `(! OBJ) = (^ OBJ)` | The verbs share their subject and object |
+| `{ (! ASPECT) (! ASPECT) = (^ ASPECT) \| (! TENSE) (! TENSE) = (^ TENSE) }` | The verbs share tense or aspect |
+| `(! CONTEXT) = serial` | Lets the TAM morphology on the embedded verb check, rather than assert, a value |
+| `! $ (^ ADJUNCT)` | Stops the embedded VP from being parsed as an ordinary adjunct |
+| `(NP: (! OBJ) = !)` | Lets the second verb take its own object, as in "take knife kill chicken" |
+
+Each branch of the tense/aspect disjunction first requires the embedded verb to carry that feature. Without this check, a branch with nothing to share was satisfied vacuously, which produced spurious extra parses.
+
+## Test suite
+
+`testsuite.lfg` has **15 grammatical** sentences covering clitics, pro-drop, determiners, ditransitives, imperatives, TAM and serial verbs. It also has **5 ungrammatical** ones, which the grammar should reject.
+
+**Result (XLE, March 2017 release): all 15 grammatical sentences get exactly one parse, and all 5 ungrammatical sentences get none.**
+
+The ungrammatical sentences:
+
+| Sentence | Why it is ruled out |
+|---|---|
+| `me- no pɛ` | object before the verb |
+| `me- pɛ kɔ` | `pɛ` 'like' needs an object and takes no verb complement |
+| `ɔ- kum` | transitive verb with no object |
+| `anoma bi ɛ- da dua no ase` | full subject NP *and* subject clitic |
+| `dua ɛ- hiri` | full subject NP *and* subject clitic |
+
+## Limitations and next steps
+
+- Some features are declared but not yet used. I added them so the grammar can be extended later.
+- **Vowel harmony** is handled by listing `-ee` and `-ɛɛ` separately. A cleaner design would use one shared past-tense entry with an `(^ ATR) =c` check, the same way `CONTEXT =c serial` selects behaviour in the TAM entries.
+- **Object drop** is not modelled. Akan allows it in some contexts, but the grammar does not track whether an object is recoverable, so objects are always overt.
